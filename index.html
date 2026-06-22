@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026년 계약투어 및 전담여행사 진행현황</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --primary: #1a56db;
+    --primary-dark: #1e429f;
+    --success: #0e9f6e;
+    --warning: #ff5a1f;
+    --danger: #e02424;
+    --gray-50: #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-300: #d1d5db;
+    --gray-600: #4b5563;
+    --gray-700: #374151;
+    --gray-900: #111827;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', sans-serif; background: var(--gray-100); color: var(--gray-900); font-size: 13px; }
+
+  /* NAV */
+  .nav { background: var(--primary-dark); color: #fff; display: flex; align-items: center; padding: 0 24px; height: 56px; gap: 4px; }
+  .nav-title { font-size: 16px; font-weight: 700; margin-right: 32px; white-space: nowrap; }
+  .nav-btn { background: none; border: none; color: rgba(255,255,255,.7); padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; font-family: inherit; transition: all .2s; }
+  .nav-btn:hover, .nav-btn.active { background: rgba(255,255,255,.15); color: #fff; }
+  .nav-date { margin-left: auto; font-size: 12px; color: rgba(255,255,255,.6); }
+
+  /* PAGES */
+  .page { display: none; padding: 24px; min-height: calc(100vh - 56px); }
+  .page.active { display: block; }
+  .page-title { font-size: 20px; font-weight: 700; margin-bottom: 20px; color: var(--gray-900); }
+
+  /* CARDS */
+  .card { background: #fff; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.08); padding: 20px; margin-bottom: 20px; }
+  .card-title { font-size: 14px; font-weight: 700; color: var(--gray-700); margin-bottom: 16px; padding-bottom: 10px; border-bottom: 2px solid var(--gray-100); }
+
+  /* STAT CARDS */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+  .stat-card { background: #fff; border-radius: 10px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(0,0,0,.08); border-left: 4px solid var(--primary); }
+  .stat-card.green { border-left-color: var(--success); }
+  .stat-card.orange { border-left-color: var(--warning); }
+  .stat-card.red { border-left-color: var(--danger); }
+  .stat-label { font-size: 12px; color: var(--gray-600); margin-bottom: 6px; }
+  .stat-value { font-size: 24px; font-weight: 700; color: var(--gray-900); }
+  .stat-sub { font-size: 11px; color: var(--gray-600); margin-top: 4px; }
+
+  /* CHARTS GRID */
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .chart-wrap { background: #fff; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.08); padding: 20px; }
+  .chart-wrap.full { grid-column: 1 / -1; }
+  .chart-title { font-size: 13px; font-weight: 700; color: var(--gray-700); margin-bottom: 14px; }
+  canvas { max-height: 260px; }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead tr { background: var(--gray-50); }
+  th { padding: 10px 12px; text-align: center; border: 1px solid var(--gray-200); font-weight: 600; color: var(--gray-700); white-space: nowrap; }
+  td { padding: 8px 12px; border: 1px solid var(--gray-200); text-align: center; }
+  tbody tr:hover { background: #eff6ff; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge-green { background: #d1fae5; color: #065f46; }
+  .badge-blue { background: #dbeafe; color: #1e40af; }
+  .badge-orange { background: #ffedd5; color: #9a3412; }
+  .badge-red { background: #fee2e2; color: #991b1b; }
+  .badge-gray { background: var(--gray-200); color: var(--gray-700); }
+  .progress-bar { background: var(--gray-200); border-radius: 4px; height: 8px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 4px; background: var(--primary); transition: width .3s; }
+  .progress-fill.green { background: var(--success); }
+  .progress-fill.orange { background: var(--warning); }
+
+  /* FORM */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-group.half { grid-column: span 2; }
+  label { font-size: 12px; font-weight: 600; color: var(--gray-700); }
+  label span.req { color: var(--danger); }
+  input, select, textarea { padding: 8px 12px; border: 1px solid var(--gray-300); border-radius: 6px; font-size: 13px; font-family: inherit; outline: none; transition: border-color .2s; }
+  input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26,86,219,.1); }
+  textarea { resize: vertical; min-height: 60px; }
+
+  /* MONTHLY INPUT GRID */
+  .monthly-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .monthly-item { display: flex; flex-direction: column; gap: 4px; }
+  .monthly-item label { text-align: center; font-size: 11px; }
+  .monthly-item input { text-align: center; }
+
+  /* BUTTONS */
+  .btn-row { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+  .btn { padding: 9px 20px; border-radius: 6px; border: none; cursor: pointer; font-size: 13px; font-family: inherit; font-weight: 600; transition: all .2s; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-secondary { background: var(--gray-200); color: var(--gray-700); }
+  .btn-secondary:hover { background: var(--gray-300); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { background: #b91c1c; }
+  .btn-sm { padding: 5px 12px; font-size: 11px; }
+  .btn-success { background: var(--success); color: #fff; }
+
+  /* ACTION BAR */
+  .action-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .search-box { display: flex; gap: 8px; align-items: center; }
+  .search-box input { width: 200px; }
+  .search-box select { width: 140px; }
+
+  /* PRINT */
+  .print-header { display: none; }
+  @media print {
+    .nav, .btn-row, .action-bar { display: none !important; }
+    .page { display: block !important; padding: 0 !important; }
+    .print-header { display: block; text-align: center; margin-bottom: 20px; }
+    .print-header h2 { font-size: 18px; font-weight: 700; }
+    .print-header p { font-size: 12px; color: #666; margin-top: 4px; }
+    .card { box-shadow: none; border: 1px solid #ddd; }
+    body { background: #fff; }
+  }
+
+  /* TABS */
+  .tabs { display: flex; border-bottom: 2px solid var(--gray-200); margin-bottom: 20px; gap: 4px; }
+  .tab { padding: 10px 20px; border: none; background: none; cursor: pointer; font-size: 13px; font-family: inherit; color: var(--gray-600); border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .2s; }
+  .tab:hover { color: var(--primary); }
+  .tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 700; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* SECTION HEADER */
+  .section-header { background: linear-gradient(135deg, var(--primary-dark), var(--primary)); color: #fff; padding: 16px 20px; border-radius: 10px 10px 0 0; margin: -20px -20px 16px; }
+  .section-header h3 { font-size: 15px; }
+  .section-header p { font-size: 12px; opacity: .8; margin-top: 2px; }
+
+  /* HIGHLIGHT */
+  .highlight-row { background: #fffbeb !important; }
+  .text-right { text-align: right !important; }
+  .text-bold { font-weight: 700; }
+  .text-primary { color: var(--primary); }
+  .text-success { color: var(--success); }
+  .text-danger { color: var(--danger); }
+  .text-warning { color: var(--warning); }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <span class="nav-title">2026 계약투어 진행현황</span>
+  <button class="nav-btn active" onclick="showPage('input')">입력화면</button>
+  <button class="nav-btn" onclick="showPage('dashboard')">대시보드</button>
+  <button class="nav-btn" onclick="showPage('output')">출력화면</button>
+  <span class="nav-date">기준일자: 2026-06-17</span>
+</nav>
+
+<!-- ===================== 입력화면 ===================== -->
+<div id="page-input" class="page active">
+  <div class="print-header"><h2>2026년 계약투어 및 전담여행사 진행현황</h2><p>기준일자: 2026-06-17</p></div>
+  <div class="page-title">계약투어 사업 입력</div>
+
+  <div class="card">
+    <div class="section-header">
+      <h3>사업 기본 정보</h3>
+      <p>계약투어 및 전담여행사 사업 정보를 입력하세요</p>
+    </div>
+    <form id="inputForm" onsubmit="return handleSubmit(event)">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>부서 <span class="req">*</span></label>
+          <select id="f-dept" required>
+            <option value="">선택</option>
+            <option>국내여행팀</option>
+            <option>경영관리</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>담당자 <span class="req">*</span></label>
+          <select id="f-manager" required>
+            <option value="">선택</option>
+            <option>최아름 과장</option>
+            <option>김도희 대리</option>
+            <option>이영규 사원</option>
+            <option>신민희 대리</option>
+            <option>서건진 사원</option>
+            <option>임미진 주임</option>
+            <option>이주현 대리</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>사업구분 <span class="req">*</span></label>
+          <select id="f-biztype" required>
+            <option value="">선택</option>
+            <option>계약투어</option>
+            <option>전담여행사</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>계약방법</label>
+          <select id="f-method">
+            <option value="">선택</option>
+            <option>수의계약</option>
+            <option>나라장터</option>
+            <option>공증계약</option>
+            <option>계약진행중</option>
+            <option>건당 계약</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>상품명 요약 <span class="req">*</span></label>
+          <input type="text" id="f-shortname" placeholder="예: 홍천시티투어" required>
+        </div>
+        <div class="form-group">
+          <label>계약처 <span class="req">*</span></label>
+          <input type="text" id="f-client" placeholder="예: 홍천군" required>
+        </div>
+        <div class="form-group full">
+          <label>사업명 <span class="req">*</span></label>
+          <input type="text" id="f-bizname" placeholder="사업 전체 명칭 입력" required>
+        </div>
+        <div class="form-group">
+          <label>정산방법</label>
+          <select id="f-settle">
+            <option value="">선택</option>
+            <option>실정산</option>
+            <option>보고서</option>
+            <option>세부내역서</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>계약상 사업종료일</label>
+          <input type="text" id="f-enddate" placeholder="예: 2026.12.31">
+        </div>
+        <div class="form-group">
+          <label>계약금액(원)</label>
+          <input type="number" id="f-amount" placeholder="0" min="0" step="10000">
+        </div>
+        <div class="form-group">
+          <label>선급청구(원)</label>
+          <input type="number" id="f-prepay" placeholder="0" min="0" step="10000">
+        </div>
+        <div class="form-group">
+          <label>선급입금일자</label>
+          <input type="date" id="f-prepaydate">
+        </div>
+        <div class="form-group">
+          <label>목표 투어횟수(대)</label>
+          <input type="number" id="f-target" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+          <label>단위</label>
+          <select id="f-unit">
+            <option value="대">대</option>
+            <option value="명">명</option>
+            <option value="원">원</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card-title" style="margin-top:24px">월별 투어 실적 입력</div>
+      <div class="monthly-grid">
+        <div class="monthly-item"><label>1월</label><input type="number" id="m-1" placeholder="0" min="0"></div>
+        <div class="monthly-item"><label>2월</label><input type="number" id="m-2" placeholder="0" min="0"></div>
+        <div class="monthly-item"><label>3월</label><input type="number" id="m-3" placeholder="0" min="0"></div>
+        <div class="monthly-item"><label>4월</label><input type="number" id="m-4" placeholder="0" min="0"></div>
+        <div class="monthly-item"><label>5월</label><input type="number" id="m-5" placeholder="0" min="0"></div>
+        <div class="monthly-item"><label>6월</label><input type="number" id="m-6" placeholder="0" min="0"></div>
+        <div class="monthly-item"><label>7월</label><input type="number" id="m-7" placeholder="0" min="0"></div>
+        <div class="monthly-item"><label>8월</label><input type="number" id="m-8" placeholder="0" min="0"></div>
+        <div class="monthly-item"><label>9월</label><input type="number" id="m-9" placeholder="0" min="0"></div>
+        <div class="monthly-item"><label>10월</label><input type="number" id="m-10" placeholder="0" min="0"></div>
+        <div class="monthly-item"><label>11월</label><input type="number" id="m-11" placeholder="0" min="0"></div>
+        <div class="monthly-item"><label>12월</label><input type="number" id="m-12" placeholder="0" min="0"></div>
+      </div>
+
+      <div class="form-grid" style="margin-top:16px">
+        <div class="form-group half">
+          <label>홍보비 예산(원)</label>
+          <input type="number" id="f-promo" placeholder="0" min="0" step="10000">
+        </div>
+        <div class="form-group">
+          <label>비고</label>
+          <input type="text" id="f-note" placeholder="특이사항 입력">
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary" onclick="resetForm()">초기화</button>
+        <button type="submit" class="btn btn-primary">저장</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- List -->
+  <div class="card">
+    <div class="action-bar">
+      <div class="card-title" style="margin:0">입력된 사업 목록 (<span id="list-count">0</span>건)</div>
+      <div class="search-box">
+        <select id="filter-manager" onchange="renderList()">
+          <option value="">전체 담당자</option>
+          <option>최아름 과장</option>
+          <option>김도희 대리</option>
+          <option>이영규 사원</option>
+          <option>신민희 대리</option>
+          <option>서건진 사원</option>
+          <option>임미진 주임</option>
+          <option>이주현 대리</option>
+        </select>
+        <input type="text" id="filter-search" placeholder="사업명 검색..." oninput="renderList()" style="width:160px">
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>번호</th><th>부서</th><th>담당</th><th>사업구분</th><th>상품명</th><th>계약처</th>
+            <th>계약금액</th><th>목표</th><th>실적계</th><th>달성율</th><th>상태</th><th>관리</th>
+          </tr>
+        </thead>
+        <tbody id="list-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 대시보드 ===================== -->
+<div id="page-dashboard" class="page">
+  <div class="page-title">대시보드</div>
+
+  <div class="stats-grid" id="stat-cards"></div>
+
+  <div class="charts-grid">
+    <div class="chart-wrap">
+      <div class="chart-title">담당자별 사업 건수</div>
+      <canvas id="chart-manager"></canvas>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-title">사업구분별 계약금액 비중</div>
+      <canvas id="chart-pie"></canvas>
+    </div>
+    <div class="chart-wrap full">
+      <div class="chart-title">월별 투어 실적 추이</div>
+      <canvas id="chart-monthly"></canvas>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-title">달성율 분포</div>
+      <canvas id="chart-achieve"></canvas>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-title">담당자별 투어 실적 vs 목표</div>
+      <canvas id="chart-progress"></canvas>
+    </div>
+  </div>
+
+  <!-- 담당자별 요약 -->
+  <div class="card">
+    <div class="card-title">담당자별 사업 요약</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>담당자</th><th>사업건수</th><th>계약금액 합계</th><th>목표 합계</th><th>실적 합계</th><th>달성율</th><th>진행상태</th></tr></thead>
+        <tbody id="manager-summary"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 출력화면 ===================== -->
+<div id="page-output" class="page">
+  <div class="print-header">
+    <h2>2026년 계약투어 및 전담여행사 진행현황</h2>
+    <p>기준일자: 2026-06-17 &nbsp;|&nbsp; 출력일자: <span id="print-date"></span></p>
+  </div>
+
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px">
+    <div class="page-title" style="margin:0">출력화면</div>
+    <div style="display:flex;gap:8px">
+      <select id="out-filter-dept" onchange="renderOutput()" style="padding:7px 12px;border:1px solid var(--gray-300);border-radius:6px;font-size:12px">
+        <option value="">전체 부서</option>
+        <option>국내여행팀</option>
+        <option>경영관리</option>
+      </select>
+      <button class="btn btn-success btn-sm" onclick="window.print()">인쇄/PDF</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('tab-main')">사업내역</button>
+    <button class="tab" onclick="switchTab('tab-monthly')">월별투어현황</button>
+    <button class="tab" onclick="switchTab('tab-eval')">정량평가</button>
+  </div>
+
+  <!-- 사업내역 탭 -->
+  <div id="tab-main" class="tab-content active">
+    <div class="card">
+      <div class="card-title">2026년 계약투어 및 전담여행사 진행현황</div>
+      <div class="table-wrap">
+        <table id="out-main-table">
+          <thead>
+            <tr>
+              <th rowspan="2">순번</th><th rowspan="2">부서</th><th rowspan="2">담당</th>
+              <th rowspan="2">사업구분</th><th rowspan="2">계약방법</th><th rowspan="2">상품명</th>
+              <th rowspan="2">사업명</th><th rowspan="2">계약처</th><th rowspan="2">정산방법</th>
+              <th rowspan="2">사업종료일</th><th rowspan="2">계약금액(원)</th>
+              <th rowspan="2">선급청구(원)</th><th rowspan="2">목표(대)</th>
+              <th rowspan="2">실적계</th><th rowspan="2">달성율</th><th rowspan="2">상태</th>
+            </tr>
+          </thead>
+          <tbody id="out-main-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 월별투어현황 탭 -->
+  <div id="tab-monthly" class="tab-content">
+    <div class="card">
+      <div class="card-title">월별 투어 실적 현황</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>담당</th><th>상품명</th><th>목표</th>
+              <th>1월</th><th>2월</th><th>3월</th><th>4월</th><th>5월</th><th>6월</th>
+              <th>7월</th><th>8월</th><th>9월</th><th>10월</th><th>11월</th><th>12월</th>
+              <th>실적계</th><th>달성율</th>
+            </tr>
+          </thead>
+          <tbody id="out-monthly-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 정량평가 탭 -->
+  <div id="tab-eval" class="tab-content">
+    <div class="card">
+      <div class="card-title">담당자별 정량 실적 평가</div>
+      <div class="table-wrap">
+        <table id="out-eval-table">
+          <thead>
+            <tr>
+              <th>담당자</th><th>총 사업 건수</th><th>계약금액 합계</th>
+              <th>목표 합계</th><th>실적 합계</th><th>달성율</th>
+              <th>1월</th><th>2월</th><th>3월</th><th>4월</th><th>5월</th><th>6월</th>
+              <th>7월</th><th>8월</th><th>9월</th><th>10월</th><th>11월</th><th>12월</th>
+            </tr>
+          </thead>
+          <tbody id="out-eval-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA STORE - 엑셀에서 추출한 초기 데이터
+// ============================================================
+let projects = [
+  {id:1, dept:'국내여행팀', manager:'최아름 과장', biztype:'계약투어', method:'수의계약', shortname:'홍천시티투어',
+   bizname:'2026년 홍천 시티투어 운영 위수탁협약서', client:'홍천군', settle:'보고서', enddate:'2026.12.31',
+   amount:16000000, prepay:null, prepaydate:null, target:20, unit:'대',
+   monthly:[0,0,0,0,5,0,0,0,0,0,0,0], promo:null, note:''},
+  {id:2, dept:'국내여행팀', manager:'최아름 과장', biztype:'계약투어', method:'계약진행중', shortname:'화천시티투어',
+   bizname:'2026 전통시장 연계 화천시티투어 운영', client:'화천군', settle:'실정산', enddate:'2026.12.19',
+   amount:38250000, prepay:null, prepaydate:null, target:22, unit:'대',
+   monthly:[0,0,0,0,0,0,0,0,0,0,0,0], promo:null, note:''},
+  {id:3, dept:'국내여행팀', manager:'최아름 과장', biztype:'계약투어', method:'수의계약', shortname:'횡성한우투어',
+   bizname:'"소한마리 먹고 가세요" 투어용역', client:'횡성문화관광재단', settle:'실정산', enddate:'2026.07.11',
+   amount:30000000, prepay:null, prepaydate:null, target:14, unit:'대',
+   monthly:[0,0,0,0,0,0,0,0,0,0,0,0], promo:null, note:''},
+  {id:4, dept:'국내여행팀', manager:'김도희 대리', biztype:'계약투어', method:'나라장터', shortname:'안성시티투어',
+   bizname:'2026년 안성시티투어 운영', client:'안성시', settle:'', enddate:'2026.10.30',
+   amount:24250000, prepay:null, prepaydate:null, target:21, unit:'대',
+   monthly:[0,0,0,6,10,2,0,0,0,0,0,2], promo:null, note:'2대 토토 포함'},
+  {id:5, dept:'국내여행팀', manager:'김도희 대리', biztype:'계약투어', method:'나라장터', shortname:'동대문시티투어',
+   bizname:'2026년 동북권 체험형 관광코스-동대문', client:'동대문구청', settle:'', enddate:'2026.12.31',
+   amount:45080000, prepay:null, prepaydate:null, target:25, unit:'대',
+   monthly:[0,0,0,3,4,4,0,0,0,0,0,0], promo:null, note:''},
+  {id:6, dept:'국내여행팀', manager:'김도희 대리', biztype:'계약투어', method:'공증계약', shortname:'성북시티투어',
+   bizname:'2026 성북시티투어 운영 위.수탁 협약서', client:'성북구청', settle:'세부내역서', enddate:'2026.11.30',
+   amount:99000000, prepay:50000000, prepaydate:'2026-04-22', target:60, unit:'대',
+   monthly:[0,0,0,3,10,10,0,0,0,0,0,0], promo:null, note:''},
+  {id:7, dept:'국내여행팀', manager:'김도희 대리', biztype:'계약투어', method:'수의계약', shortname:'전북강소형투어',
+   bizname:'2026년 강소형 관광지 및 아카페 정원', client:'한국관광공사 전북지사', settle:'', enddate:'2026.10.26',
+   amount:1500000, prepay:null, prepaydate:null, target:100, unit:'명',
+   monthly:[0,0,0,30,60,0,0,0,0,0,0,0], promo:null, note:''},
+  {id:8, dept:'국내여행팀', manager:'김도희 대리', biztype:'계약투어', method:'수의계약', shortname:'전북특화투어',
+   bizname:'진안+임실코스 하루 힐링코스', client:'한국관광공사 전북지사', settle:'', enddate:'2026.10.26',
+   amount:2250000, prepay:null, prepaydate:null, target:150, unit:'명',
+   monthly:[0,0,0,0,135,0,0,0,0,0,0,0], promo:null, note:''},
+  {id:9, dept:'국내여행팀', manager:'김도희 대리', biztype:'계약투어', method:'수의계약', shortname:'전북투어버스',
+   bizname:'전북투어버스 투어 실적 a', client:'전라북도청', settle:'', enddate:'',
+   amount:0, prepay:null, prepaydate:null, target:60, unit:'대',
+   monthly:[0,0,0,1,56,1,0,0,0,0,0,0], promo:null, note:''},
+  {id:10, dept:'국내여행팀', manager:'김도희 대리', biztype:'계약투어', method:'수의계약', shortname:'무주시장투어',
+   bizname:'무주램프상권 비지트 무주 컴투무주 운영', client:'무주읍 상권활성화추진단', settle:'', enddate:'',
+   amount:40000000, prepay:28000000, prepaydate:'2026-04-23', target:11, unit:'대',
+   monthly:[0,0,0,0,0,0,0,0,0,0,0,0], promo:null, note:''},
+  {id:11, dept:'국내여행팀', manager:'이영규 사원', biztype:'계약투어', method:'나라장터', shortname:'서천광역투어',
+   bizname:'서천 광역시티투어', client:'서천군', settle:'', enddate:'2026.12.31',
+   amount:29700000, prepay:14850000, prepaydate:'2026-06-12', target:50, unit:'대',
+   monthly:[0,0,9,6,4,5,0,0,0,0,0,0], promo:null, note:''},
+  {id:12, dept:'국내여행팀', manager:'이영규 사원', biztype:'계약투어', method:'수의계약', shortname:'평창시티투어',
+   bizname:'2026년 평창시티투어 관광상품 활성화 업무협약서', client:'평창군관광문화재단', settle:'', enddate:'',
+   amount:12500000, prepay:null, prepaydate:null, target:10, unit:'대',
+   monthly:[0,0,0,0,0,1,0,0,0,0,0,0], promo:null, note:'1인 2만원 35명 기준'},
+  {id:13, dept:'국내여행팀', manager:'이영규 사원', biztype:'계약투어', method:'나라장터', shortname:'완주시티투어',
+   bizname:'2026년 완주 힐링시티투어 운영', client:'완주군', settle:'', enddate:'2026.12.11',
+   amount:42636000, prepay:29845200, prepaydate:'2026-06-08', target:45, unit:'대',
+   monthly:[0,0,0,3,8,5,0,0,0,0,0,0], promo:null, note:''},
+  {id:14, dept:'국내여행팀', manager:'이영규 사원', biztype:'계약투어', method:'수의계약', shortname:'중리전통시장투어',
+   bizname:'중리전통시장 금빛투어 기획 및 운영', client:'중리전통시장 문화관광형시장 육성사업단', settle:'', enddate:'2026.11.30',
+   amount:37946000, prepay:26600000, prepaydate:'2026-06-15', target:31, unit:'대',
+   monthly:[0,0,0,0,0,1,0,0,0,0,0,0], promo:null, note:''},
+  {id:15, dept:'경영관리', manager:'이주현 대리', biztype:'계약투어', method:'수의계약', shortname:'청도시티투어',
+   bizname:'청도군 시티투어버스 운영 민간위.수탁협의서', client:'청도군', settle:'실정산', enddate:'2026.12.15',
+   amount:70000000, prepay:50000000, prepaydate:'2026-03-31', target:12, unit:'대',
+   monthly:[0,0,0,1,4,3,0,0,0,0,0,0], promo:null, note:''},
+  {id:16, dept:'경영관리', manager:'이주현 대리', biztype:'계약투어', method:'수의계약', shortname:'포천시티투어',
+   bizname:'포천 시티투어', client:'포천시', settle:'보고서', enddate:'2026.12.31',
+   amount:3300000, prepay:null, prepaydate:null, target:20, unit:'대',
+   monthly:[0,0,0,0,1,10,0,0,0,0,0,0], promo:null, note:''},
+  {id:17, dept:'국내여행팀', manager:'서건진 사원', biztype:'계약투어', method:'나라장터', shortname:'완주성지혜윰',
+   bizname:'2026년 성지혜윰길 여행상품-완주', client:'완주군', settle:'보고서', enddate:'2026.11.30',
+   amount:43956000, prepay:30769200, prepaydate:'2026-06-08', target:45, unit:'대',
+   monthly:[0,0,0,3,8,5,0,0,0,0,0,0], promo:null, note:''},
+  {id:18, dept:'국내여행팀', manager:'서건진 사원', biztype:'계약투어', method:'나라장터', shortname:'동두천시티투어',
+   bizname:'동두천 시티투어', client:'동두천시', settle:'', enddate:'2026.12.11',
+   amount:26400000, prepay:null, prepaydate:null, target:18, unit:'대',
+   monthly:[0,0,0,3,4,0,0,0,0,0,0,2], promo:null, note:''},
+  {id:19, dept:'국내여행팀', manager:'서건진 사원', biztype:'계약투어', method:'나라장터', shortname:'태안펫투어',
+   bizname:'태안 펫니스 댕댕투어', client:'태안군', settle:'보고서', enddate:'2026.06.29',
+   amount:13000000, prepay:null, prepaydate:null, target:6, unit:'대',
+   monthly:[0,0,0,3,2,1,0,0,0,0,0,0], promo:null, note:''},
+  {id:20, dept:'국내여행팀', manager:'서건진 사원', biztype:'계약투어', method:'', shortname:'서부내륙권-세종',
+   bizname:'서부내륙권-세종', client:'세종시문화관광재단', settle:'', enddate:'2026.12',
+   amount:25000000, prepay:null, prepaydate:null, target:44, unit:'대',
+   monthly:[0,0,0,0,0,0,0,0,0,0,0,0], promo:null, note:''},
+  {id:21, dept:'국내여행팀', manager:'임미진 주임', biztype:'계약투어', method:'나라장터', shortname:'합천시티투어',
+   bizname:'2026년 상반기 수도권 광역시티투어', client:'합천군', settle:'', enddate:'2026.07.28',
+   amount:10841000, prepay:null, prepaydate:null, target:5, unit:'대',
+   monthly:[0,0,0,0,0,2,0,0,0,0,0,0], promo:null, note:''},
+];
+
+let nextId = 22;
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'output') renderOutput();
+}
+
+function switchTab(id) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function sum(arr) { return arr.reduce((a, b) => a + (Number(b) || 0), 0); }
+function fmt(n) { if(!n && n!==0) return '-'; return Number(n).toLocaleString(); }
+function pct(a, b) { if(!b || b===0) return '-'; return (a/b*100).toFixed(1) + '%'; }
+function pctNum(a, b) { if(!b || b===0) return 0; return Math.min(100, a/b*100); }
+
+function achieveBadge(a, b) {
+  const r = b > 0 ? a/b*100 : 0;
+  if (r >= 80) return '<span class="badge badge-green">양호</span>';
+  if (r >= 50) return '<span class="badge badge-blue">진행중</span>';
+  if (r >= 20) return '<span class="badge badge-orange">주의</span>';
+  return '<span class="badge badge-gray">시작전</span>';
+}
+
+// ============================================================
+// INPUT FORM
+// ============================================================
+function handleSubmit(e) {
+  e.preventDefault();
+  const monthly = [];
+  for (let i = 1; i <= 12; i++) monthly.push(Number(document.getElementById('m-' + i).value) || 0);
+  const obj = {
+    id: nextId++,
+    dept: document.getElementById('f-dept').value,
+    manager: document.getElementById('f-manager').value,
+    biztype: document.getElementById('f-biztype').value,
+    method: document.getElementById('f-method').value,
+    shortname: document.getElementById('f-shortname').value,
+    bizname: document.getElementById('f-bizname').value,
+    client: document.getElementById('f-client').value,
+    settle: document.getElementById('f-settle').value,
+    enddate: document.getElementById('f-enddate').value,
+    amount: Number(document.getElementById('f-amount').value) || 0,
+    prepay: Number(document.getElementById('f-prepay').value) || null,
+    prepaydate: document.getElementById('f-prepaydate').value,
+    target: Number(document.getElementById('f-target').value) || 0,
+    unit: document.getElementById('f-unit').value,
+    monthly: monthly,
+    promo: Number(document.getElementById('f-promo').value) || null,
+    note: document.getElementById('f-note').value,
+  };
+  projects.push(obj);
+  resetForm();
+  renderList();
+  alert('저장되었습니다.');
+  return false;
+}
+
+function resetForm() {
+  document.getElementById('inputForm').reset();
+}
+
+function deleteProject(id) {
+  if (!confirm('삭제하시겠습니까?')) return;
+  projects = projects.filter(p => p.id !== id);
+  renderList();
+}
+
+function editProject(id) {
+  const p = projects.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('f-dept').value = p.dept;
+  document.getElementById('f-manager').value = p.manager;
+  document.getElementById('f-biztype').value = p.biztype;
+  document.getElementById('f-method').value = p.method;
+  document.getElementById('f-shortname').value = p.shortname;
+  document.getElementById('f-bizname').value = p.bizname;
+  document.getElementById('f-client').value = p.client;
+  document.getElementById('f-settle').value = p.settle;
+  document.getElementById('f-enddate').value = p.enddate;
+  document.getElementById('f-amount').value = p.amount;
+  document.getElementById('f-prepay').value = p.prepay || '';
+  document.getElementById('f-prepaydate').value = p.prepaydate || '';
+  document.getElementById('f-target').value = p.target;
+  document.getElementById('f-unit').value = p.unit;
+  for (let i = 1; i <= 12; i++) document.getElementById('m-' + i).value = p.monthly[i-1] || '';
+  document.getElementById('f-promo').value = p.promo || '';
+  document.getElementById('f-note').value = p.note;
+  projects = projects.filter(x => x.id !== id);
+  renderList();
+  window.scrollTo(0, 0);
+}
+
+function renderList() {
+  const filterM = document.getElementById('filter-manager').value;
+  const filterS = document.getElementById('filter-search').value.toLowerCase();
+  let data = projects;
+  if (filterM) data = data.filter(p => p.manager === filterM);
+  if (filterS) data = data.filter(p => p.shortname.toLowerCase().includes(filterS) || p.bizname.toLowerCase().includes(filterS));
+  document.getElementById('list-count').textContent = data.length;
+  const tb = document.getElementById('list-body');
+  tb.innerHTML = data.map((p, i) => {
+    const actual = sum(p.monthly);
+    const rate = pctNum(actual, p.target);
+    const rateStr = pct(actual, p.target);
+    const barColor = rate >= 80 ? 'green' : rate >= 40 ? '' : 'orange';
+    return `<tr>
+      <td>${i+1}</td>
+      <td>${p.dept}</td>
+      <td>${p.manager}</td>
+      <td><span class="badge badge-blue">${p.biztype}</span></td>
+      <td class="text-bold">${p.shortname}</td>
+      <td>${p.client}</td>
+      <td class="text-right">${fmt(p.amount)}</td>
+      <td>${p.target} ${p.unit}</td>
+      <td>${actual} ${p.unit}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:6px;min-width:80px">
+          <div class="progress-bar" style="flex:1"><div class="progress-fill ${barColor}" style="width:${rate}%"></div></div>
+          <span style="font-size:11px;white-space:nowrap">${rateStr}</span>
+        </div>
+      </td>
+      <td>${achieveBadge(actual, p.target)}</td>
+      <td>
+        <button class="btn btn-secondary btn-sm" onclick="editProject(${p.id})">수정</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteProject(${p.id})">삭제</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+let chartInstances = {};
+
+function destroyChart(id) {
+  if (chartInstances[id]) { chartInstances[id].destroy(); delete chartInstances[id]; }
+}
+
+function renderDashboard() {
+  // STATS
+  const totalBiz = projects.length;
+  const totalAmount = projects.reduce((s, p) => s + (p.amount || 0), 0);
+  const totalTarget = projects.reduce((s, p) => s + p.target, 0);
+  const totalActual = projects.reduce((s, p) => s + sum(p.monthly), 0);
+  const overallRate = pct(totalActual, totalTarget);
+
+  document.getElementById('stat-cards').innerHTML = `
+    <div class="stat-card"><div class="stat-label">총 사업 건수</div><div class="stat-value">${totalBiz}<span style="font-size:14px;font-weight:400"> 건</span></div><div class="stat-sub">계약투어 + 전담여행사</div></div>
+    <div class="stat-card green"><div class="stat-label">총 계약금액</div><div class="stat-value">${(totalAmount/100000000).toFixed(1)}<span style="font-size:14px;font-weight:400"> 억원</span></div><div class="stat-sub">${fmt(totalAmount)} 원</div></div>
+    <div class="stat-card orange"><div class="stat-label">목표 투어횟수</div><div class="stat-value">${totalTarget}<span style="font-size:14px;font-weight:400"> 대</span></div><div class="stat-sub">2026년 연간 목표</div></div>
+    <div class="stat-card red"><div class="stat-label">현재 달성율</div><div class="stat-value">${overallRate}</div><div class="stat-sub">실적: ${totalActual} / 목표: ${totalTarget}</div></div>
+  `;
+
+  // 담당자별 건수
+  const managers = [...new Set(projects.map(p => p.manager))];
+  const managerCounts = managers.map(m => projects.filter(p => p.manager === m).length);
+  destroyChart('chart-manager');
+  chartInstances['chart-manager'] = new Chart(document.getElementById('chart-manager'), {
+    type: 'bar',
+    data: {
+      labels: managers.map(m => m.replace(' 과장','').replace(' 대리','').replace(' 사원','').replace(' 주임','')),
+      datasets: [{ label: '사업 건수', data: managerCounts,
+        backgroundColor: ['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899','#14b8a6'] }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+  });
+
+  // 사업구분별 금액
+  const types = [...new Set(projects.map(p => p.biztype))];
+  const typeAmounts = types.map(t => projects.filter(p => p.biztype === t).reduce((s, p) => s + (p.amount||0), 0));
+  destroyChart('chart-pie');
+  chartInstances['chart-pie'] = new Chart(document.getElementById('chart-pie'), {
+    type: 'doughnut',
+    data: {
+      labels: types,
+      datasets: [{ data: typeAmounts, backgroundColor: ['#3b82f6','#10b981','#f59e0b'] }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+  });
+
+  // 월별 실적
+  const months = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+  const monthlyTotals = months.map((_, i) => projects.reduce((s, p) => s + (p.monthly[i] || 0), 0));
+  destroyChart('chart-monthly');
+  chartInstances['chart-monthly'] = new Chart(document.getElementById('chart-monthly'), {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [{
+        label: '월별 실적(대)',
+        data: monthlyTotals,
+        backgroundColor: monthlyTotals.map((v, i) => i <= 5 ? '#3b82f6' : '#d1d5db'),
+        borderRadius: 4
+      }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+  });
+
+  // 달성율 분포
+  const buckets = ['100%이상', '80~99%', '50~79%', '20~49%', '20%미만'];
+  const bucketCounts = [0, 0, 0, 0, 0];
+  projects.forEach(p => {
+    const r = p.target > 0 ? sum(p.monthly)/p.target*100 : 0;
+    if (r >= 100) bucketCounts[0]++;
+    else if (r >= 80) bucketCounts[1]++;
+    else if (r >= 50) bucketCounts[2]++;
+    else if (r >= 20) bucketCounts[3]++;
+    else bucketCounts[4]++;
+  });
+  destroyChart('chart-achieve');
+  chartInstances['chart-achieve'] = new Chart(document.getElementById('chart-achieve'), {
+    type: 'pie',
+    data: {
+      labels: buckets,
+      datasets: [{ data: bucketCounts, backgroundColor: ['#0e9f6e','#3b82f6','#f59e0b','#ef4444','#9ca3af'] }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+  });
+
+  // 담당자별 실적 vs 목표
+  const mgTargets = managers.map(m => projects.filter(p => p.manager === m).reduce((s, p) => s + p.target, 0));
+  const mgActuals = managers.map(m => projects.filter(p => p.manager === m).reduce((s, p) => s + sum(p.monthly), 0));
+  destroyChart('chart-progress');
+  chartInstances['chart-progress'] = new Chart(document.getElementById('chart-progress'), {
+    type: 'bar',
+    data: {
+      labels: managers.map(m => m.replace(' 과장','').replace(' 대리','').replace(' 사원','').replace(' 주임','')),
+      datasets: [
+        { label: '목표', data: mgTargets, backgroundColor: 'rgba(59,130,246,.3)', borderColor: '#3b82f6', borderWidth: 1 },
+        { label: '실적', data: mgActuals, backgroundColor: 'rgba(16,185,129,.7)' }
+      ]
+    },
+    options: { responsive: true, scales: { y: { beginAtZero: true } } }
+  });
+
+  // 담당자 요약 테이블
+  const tbody = document.getElementById('manager-summary');
+  tbody.innerHTML = managers.map(m => {
+    const ps = projects.filter(p => p.manager === m);
+    const amt = ps.reduce((s, p) => s + (p.amount||0), 0);
+    const tgt = ps.reduce((s, p) => s + p.target, 0);
+    const act = ps.reduce((s, p) => s + sum(p.monthly), 0);
+    const r = pctNum(act, tgt);
+    return `<tr>
+      <td class="text-bold">${m}</td>
+      <td>${ps.length}</td>
+      <td class="text-right">${fmt(amt)}</td>
+      <td>${tgt}</td>
+      <td>${act}</td>
+      <td><div style="display:flex;align-items:center;gap:6px">
+        <div class="progress-bar" style="width:80px"><div class="progress-fill ${r>=80?'green':''}" style="width:${r}%"></div></div>
+        <span>${pct(act,tgt)}</span>
+      </div></td>
+      <td>${achieveBadge(act, tgt)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ============================================================
+// OUTPUT
+// ============================================================
+function renderOutput() {
+  document.getElementById('print-date').textContent = new Date().toLocaleDateString('ko-KR');
+  const deptF = document.getElementById('out-filter-dept').value;
+  let data = deptF ? projects.filter(p => p.dept === deptF) : projects;
+
+  // 사업내역
+  document.getElementById('out-main-body').innerHTML = data.map((p, i) => {
+    const actual = sum(p.monthly);
+    return `<tr>
+      <td>${i+1}</td><td>${p.dept}</td><td>${p.manager}</td>
+      <td><span class="badge badge-blue">${p.biztype}</span></td>
+      <td>${p.method||'-'}</td>
+      <td class="text-bold">${p.shortname}</td>
+      <td style="max-width:200px;text-align:left;font-size:11px">${p.bizname}</td>
+      <td>${p.client}</td>
+      <td>${p.settle||'-'}</td>
+      <td style="white-space:nowrap">${p.enddate||'-'}</td>
+      <td class="text-right">${fmt(p.amount)}</td>
+      <td class="text-right">${p.prepay ? fmt(p.prepay) : '-'}</td>
+      <td>${p.target} ${p.unit}</td>
+      <td>${actual}</td>
+      <td>${pct(actual, p.target)}</td>
+      <td>${achieveBadge(actual, p.target)}</td>
+    </tr>`;
+  }).join('');
+
+  // 월별
+  document.getElementById('out-monthly-body').innerHTML = data.map(p => {
+    const actual = sum(p.monthly);
+    return `<tr>
+      <td>${p.manager}</td>
+      <td class="text-bold">${p.shortname}</td>
+      <td>${p.target}</td>
+      ${p.monthly.map(v => `<td>${v || '-'}</td>`).join('')}
+      <td class="text-bold text-primary">${actual}</td>
+      <td>${pct(actual, p.target)}</td>
+    </tr>`;
+  }).join('');
+
+  // 정량평가
+  const managers = [...new Set(data.map(p => p.manager))];
+  document.getElementById('out-eval-body').innerHTML = managers.map(m => {
+    const ps = data.filter(p => p.manager === m);
+    const amt = ps.reduce((s, p) => s + (p.amount||0), 0);
+    const tgt = ps.reduce((s, p) => s + p.target, 0);
+    const monthlyTotals = Array.from({length:12}, (_,i) => ps.reduce((s,p) => s + (p.monthly[i]||0), 0));
+    const actual = sum(monthlyTotals);
+    return `<tr>
+      <td class="text-bold">${m}</td>
+      <td>${ps.length}</td>
+      <td class="text-right">${fmt(amt)}</td>
+      <td>${tgt}</td>
+      <td class="text-bold text-primary">${actual}</td>
+      <td>${pct(actual, tgt)}</td>
+      ${monthlyTotals.map(v => `<td>${v || '-'}</td>`).join('')}
+    </tr>`;
+  }).join('');
+}
+
+// ============================================================
+// INIT
+// ============================================================
+renderList();
+</script>
+</body>
+</html>
